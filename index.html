@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Get Paid for Sharing!</title>
+  <style>
+    body { margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif; background:linear-gradient(135deg,#f5f7fa 0%,#e4e9fd 100%); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+    .container { width:100%; max-width:480px; padding:20px; box-sizing:border-box; text-align:center; }
+    h1 { font-size:2.1rem; color:#1a1a1a; margin:30px 0 10px; line-height:1.2; }
+    .subtitle { font-size:1.1rem; color:#555; margin-bottom:20px; }
+    
+    /* Selfie Upload Section */
+    .selfie-section { margin:20px 0 40px; }
+    .upload-area { position:relative; width:100%; height:320px; border:3px dashed #ccc; border-radius:16px; background:white; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:all 0.3s; overflow:hidden; }
+    .upload-area:hover { border-color:#ff0033; background:#fff5f5; }
+    .upload-area.dragover { border-color:#ff0033; background:#fff0f0; transform:scale(1.02); }
+    .upload-icon { font-size:4rem; color:#ccc; margin-bottom:10px; }
+    .upload-text { font-size:1.2rem; color:#666; margin-bottom:5px; font-weight:600; }
+    .upload-subtext { font-size:0.9rem; color:#999; }
+    #selfieInput { display:none; }
+    
+    /* Preview Area */
+    .preview-area { display:none; position:relative; width:100%; border-radius:16px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+    .preview-area img { width:100%; height:auto; display:block; }
+    .preview-actions { margin-top:12px; display:flex; gap:8px; justify-content:center; }
+    .preview-btn { background:#666; color:white; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-size:0.95rem; transition:background 0.2s; font-weight:600; }
+    .preview-btn:hover { background:#444; }
+    .preview-btn.generate { background:#ff0033; }
+    .preview-btn.generate:hover { background:#d6002a; }
+    
+    /* Generated Image Section */
+    .generated-section { display:none; margin:30px 0; }
+    .generated-wrapper { position:relative; width:100%; border-radius:16px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.12); margin-bottom:20px; background:white; padding:10px; }
+    .generated-wrapper img { width:100%; height:auto; display:block; border-radius:12px; }
+    .download-btn { width:100%; padding:16px; background:#28a745; color:white; border:none; border-radius:12px; font-size:1.15rem; font-weight:bold; cursor:pointer; margin-bottom:12px; transition:background 0.2s; }
+    .download-btn:hover { background:#218838; }
+    .download-hint { font-size:0.9rem; color:#666; margin-bottom:20px; }
+    
+    /* Processing overlay */
+    .processing-overlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(255,255,255,0.95); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:100; border-radius:16px; }
+    .processing-text { margin-top:15px; font-size:1.1rem; color:#ff0033; font-weight:600; }
+    .processing-detail { font-size:0.9rem; color:#666; margin-top:8px; }
+    
+    .arrow-container { margin:20px 0 30px; position:relative; }
+    .big-arrow { font-size:7rem; color:#ff0033; line-height:0.8; transform:rotate(90deg); display:inline-block; }
+    .arrow-text { font-size:1.3rem; font-weight:bold; color:#333; margin-top:10px; }
+    .input-group { margin:30px 0 20px; }
+    input[type="url"], input[type="tel"], select { width:100%; padding:16px; font-size:1.1rem; border:2px solid #ccc; border-radius:12px; box-sizing:border-box; margin-bottom:16px; background:white; }
+    input[type="url"]:focus, input[type="tel"]:focus, select:focus { outline:none; border-color:#ff0033; box-shadow:0 0 0 3px rgba(255,0,51,0.2); }
+    .phone-group { display:flex; gap:8px; margin-bottom:16px; align-items:stretch; }
+    .phone-group select { width:35%; margin-bottom:0; }
+    .phone-group input { width:65%; margin-bottom:0; }
+    button { width:100%; padding:18px; font-size:1.3rem; font-weight:bold; color:white; background:#ff0033; border:none; border-radius:12px; cursor:pointer; transition:background 0.2s; }
+    button:hover:not(:disabled) { background:#d6002a; }
+    button:disabled { background:#ccc; cursor:not-allowed; }
+    .result-box { margin:30px 0; padding:20px; background:white; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+    .error-msg { color:#ff0033; padding:20px; text-align:center; background:#fff5f5; border-radius:8px; margin:16px 0; }
+    .success-msg { color:#28a745; padding:20px; background:#e8f5e9; border-radius:8px; margin:16px 0; font-weight:600; }
+    .caption-preview { background:#f8f8f8; padding:15px; border-radius:8px; margin:15px 0; text-align:left; max-height:200px; overflow-y:auto; font-size:0.95rem; line-height:1.5; }
+    .instructions { background:#fff; padding:20px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:20px 0 40px; text-align:left; }
+    .instructions h3 { margin-top:0; color:#ff0033; }
+    .instructions ol { padding-left:24px; line-height:1.6; }
+    .referral-section { background:#fff; padding:30px 20px; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.08); margin:40px 0 30px; }
+    .referral-section h2 { font-size:1.8rem; color:#1a1a1a; margin:0 0 10px; }
+    .referral-section .subheader { font-size:1.05rem; color:#666; margin-bottom:25px; }
+    .referral-section .small-note { font-size:0.9rem; color:#777; margin-top:12px; line-height:1.4; }
+    .footer { margin-top:auto; padding:30px 20px; font-size:0.9rem; color:#777; text-align:center; }
+    .loading { display:inline-block; width:20px; height:20px; border:3px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 1s linear infinite; }
+    .spinner { display:inline-block; width:40px; height:40px; border:4px solid rgba(255,0,51,0.3); border-radius:50%; border-top-color:#ff0033; animation:spin 1s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .hidden { display:none !important; }
+    .share-container { display:flex; justify-content:center; align-items:center; width:100%; margin:20px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="logo.png" alt="Logo" style="max-width:250px; height:auto; margin:20px auto; display:block;">
+
+    <h1>Get paid for sharing<br>social media content!</h1>
+    <p class="subtitle">Upload a selfie → Get your custom image → Get paid!</p>
+
+    <div class="instructions">
+      <h3>How to Participate</h3>
+      <ol>
+        <li>Upload a selfie below.</li>
+        <li>We'll generate a custom image with our product for you!</li>
+        <li>Download and post it to Instagram.</li>  
+        <li>Include our hashtags: <strong>#TeaIndustries #RidiculouslyGood #WalMart</strong></li>
+        <li>Tag us: <strong>@Tea.Industries @howridiculous</strong></li>
+      </ol>
+      <center><p style="margin-top:16px; font-size:0.95rem;">Posts must be public to verify.</p></center>
+    </div>
+
+    <!-- Selfie Upload Section -->
+    <div class="selfie-section">
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('selfieInput').click()">
+        <div class="upload-icon">📸</div>
+        <div class="upload-text">Upload Your Selfie</div>
+        <div class="upload-subtext">Click or drag & drop your photo here</div>
+        <input type="file" id="selfieInput" accept="image/*" capture="user">
+      </div>
+
+      <!-- Preview Section -->
+      <div class="preview-area" id="previewArea">
+        <img id="previewImage" src="" alt="Preview">
+        <div class="preview-actions">
+          <button class="preview-btn" onclick="resetUpload()">Change Photo</button>
+          <button class="preview-btn generate" onclick="generateImage()">Generate My Image! ✨</button>
+        </div>
+      </div>
+
+      <!-- Generated Image Section -->
+      <div class="generated-section" id="generatedSection">
+        <h3 style="color:#ff0033; margin-bottom:15px;">Your Custom Image is Ready! 🎉</h3>
+        <div class="generated-wrapper">
+          <img id="generatedImage" src="" alt="Generated">
+        </div>
+        <button class="download-btn" onclick="downloadImage()">📥 DOWNLOAD IMAGE</button>
+        <p class="download-hint">Download this image and post it to Instagram to get paid!</p>
+      </div>
+    </div>
+
+    <div class="instructions hidden" id="postInstructions">
+      <h3>Ready to get paid?</h3>
+      <ol>
+        <li>Post your downloaded image to Instagram.</li>
+        <li>Paste your post link below.</li>
+        <li>Make sure it includes all our hashtags and tags.</li>  
+      </ol>
+      <center><p style="margin-top:16px; font-size:0.95rem;">Posts must be public to verify.</p></center>
+    </div>
+
+    <div class="arrow-container hidden" id="arrowSection">
+      <div class="big-arrow">➜</div>
+      <div class="arrow-text">Paste your Instagram post URL here ↓</div>
+    </div>
+
+    <div class="input-group hidden" id="urlInputSection">
+      <input type="url" id="postUrl" placeholder="https://www.instagram.com/p/..." required />
+      <button onclick="checkPost()" id="checkBtn">SUBMIT & CHECK →</button>
+    </div>
+
+    <div id="resultSection" class="hidden">
+      <div class="result-box">
+        <h2 style="margin-top:0;">Post Verification</h2>
+        <div id="statusMessage"></div>
+        <div id="captionPreview" class="caption-preview hidden"></div>
+      </div>
+
+      <div id="paymentSection" class="hidden">
+        <div class="input-group">
+          <div class="phone-group">
+            <select id="countryCode">
+              <option value="+27">🇿🇦 +27</option>
+              <option value="+61">🇦🇺 +61</option>
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+44">🇬🇧 +44</option>
+              <option value="+91">🇮🇳 +91</option>
+              <option value="+234">🇳🇬 +234</option>
+              <option value="+254">🇰🇪 +254</option>
+              <option value="+256">🇺🇬 +256</option>
+              <option value="+263">🇿🇼 +263</option>
+            </select>
+            <input type="tel" id="phoneInput" placeholder="Your phone number" pattern="[0-9]*" inputmode="numeric" required />
+          </div>
+          <button onclick="sendPayment()" id="payBtn">SEND R10 AIRTIME 🎉</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Referral Section -->
+    <div class="referral-section">
+      <h2>🎁 Refer a Friend</h2>
+      <p class="subheader">Earn R10 when your friend participates!</p>
+      
+      <div class="input-group">
+        <div class="phone-group">
+          <select id="referralCountryCode">
+            <option value="+27">🇿🇦 +27</option>
+            <option value="+61">🇦🇺 +61</option>
+            <option value="+1">🇺🇸 +1</option>
+            <option value="+44">🇬🇧 +44</option>
+            <option value="+91">🇮🇳 +91</option>
+            <option value="+234">🇳🇬 +234</option>
+            <option value="+254">🇰🇪 +254</option>
+            <option value="+256">🇺🇬 +256</option>
+            <option value="+263">🇿🇼 +263</option>
+          </select>
+          <input type="tel" id="referralPhoneInput" placeholder="Friend's phone number" pattern="[0-9]*" inputmode="numeric" />
+        </div>
+        <button onclick="submitReferral()" id="referralBtn">REFER FRIEND →</button>
+      </div>
+      
+      <div id="referralMessage" class="hidden"></div>
+      
+      <p class="small-note">When your friend completes their first post, you'll both get R10 airtime!</p>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Made with ❤️ for Tea Industries<br>
+    Questions? Contact support@teaindustries.com
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let currentSelfieFile = null;
+    let currentGeneratedImage = null;
+    let validatedPostUrl = null;
+    let currentShortcode = null;
+
+    // Drag & Drop handlers
+    const uploadArea = document.getElementById('uploadArea');
+    
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    // File input change handler
+    document.getElementById('selfieInput').addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      // Validate file type
+      if (!file.type.match('image.*')) {
+        alert('Please select an image file');
+        return;
+      }
+
+      currentSelfieFile = file;
+      
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('previewImage').src = e.target.result;
+        document.getElementById('uploadArea').style.display = 'none';
+        document.getElementById('previewArea').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetUpload() {
+      currentSelfieFile = null;
+      document.getElementById('selfieInput').value = '';
+      document.getElementById('uploadArea').style.display = 'flex';
+      document.getElementById('previewArea').style.display = 'none';
+      document.getElementById('generatedSection').style.display = 'none';
+    }
+
+    async function generateImage() {
+      if (!currentSelfieFile) {
+        alert('Please upload a selfie first');
+        return;
+      }
+
+      // Show processing overlay
+      const previewArea = document.getElementById('previewArea');
+      const overlay = document.createElement('div');
+      overlay.className = 'processing-overlay';
+      overlay.innerHTML = `
+        <div class="spinner"></div>
+        <div class="processing-text">Creating your custom image...</div>
+        <div class="processing-detail">This may take 30-60 seconds</div>
+      `;
+      previewArea.appendChild(overlay);
+
+      try {
+        // Create FormData and append the file
+        const formData = new FormData();
+        formData.append('selfie', currentSelfieFile);
+
+        console.log('Sending image generation request...');
+        
+        const response = await fetch(`${API_BASE}/api/generate-image`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        console.log('Response received:', data);
+
+        if (data.success) {
+          currentGeneratedImage = data.imageUrl;
+          
+          // Show generated image
+          document.getElementById('generatedImage').src = data.imageUrl;
+          document.getElementById('generatedSection').style.display = 'block';
+          
+          // Show post instructions
+          document.getElementById('postInstructions').classList.remove('hidden');
+          document.getElementById('arrowSection').classList.remove('hidden');
+          document.getElementById('urlInputSection').classList.remove('hidden');
+          
+          // Remove preview area
+          previewArea.style.display = 'none';
+          
+          // Scroll to generated image
+          document.getElementById('generatedSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          alert(`❌ Error: ${data.error}`);
+          overlay.remove();
+        }
+      } catch (error) {
+        console.error('Generation error:', error);
+        alert('❌ Failed to generate image. Please try again.');
+        overlay.remove();
+      }
+    }
+
+    function downloadImage() {
+      if (!currentGeneratedImage) {
+        alert('No image to download');
+        return;
+      }
+
+      // Create download link
+      const link = document.createElement('a');
+      link.href = currentGeneratedImage;
+      link.download = `tea-industries-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      alert('✓ Image downloaded! Now post it to Instagram and paste the link below to get paid.');
+    }
+
+    async function checkPost() {
+      const urlInput = document.getElementById('postUrl').value.trim();
+      
+      if (!urlInput) {
+        alert("Please paste your Instagram post URL");
+        return;
+      }
+
+      const instagramRegex = /instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+/i;
+      if (!instagramRegex.test(urlInput)) {
+        alert("Invalid Instagram URL. Please use a post or reel link.");
+        return;
+      }
+
+      const normalizedUrl = urlInput.split('?')[0].replace(/\/$/, '');
+      const checkBtn = document.getElementById('checkBtn');
+      checkBtn.disabled = true;
+      checkBtn.innerHTML = '<span class="loading"></span> Checking...';
+
+      document.getElementById('resultSection').classList.remove('hidden');
+      document.getElementById('paymentSection').classList.add('hidden');
+      document.getElementById('statusMessage').innerHTML = '<p style="color:#666;">Verifying your post...</p>';
+
+      try {
+        const response = await fetch(`${API_BASE}/api/check-post`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: normalizedUrl })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          validatedPostUrl = normalizedUrl;
+          currentShortcode = data.shortcode;
+          
+          document.getElementById('statusMessage').innerHTML = '<div class="success-msg">✓ Success! Post validated!</div>';
+          
+          if (data.caption) {
+            const previewEl = document.getElementById('captionPreview');
+            previewEl.innerHTML = `<strong>Caption Preview:</strong><br>${escapeHtml(data.caption.substring(0, 150))}...`;
+            previewEl.classList.remove('hidden');
+          }
+          document.getElementById('paymentSection').classList.remove('hidden');
+        } else {
+          validatedPostUrl = null;
+          currentShortcode = null;
+          document.getElementById('statusMessage').innerHTML = `<div class="error-msg">❌ ${escapeHtml(data.error)}</div>`;
+          document.getElementById('captionPreview').classList.add('hidden');
+        }
+      } catch (error) {
+        console.error('Check post error:', error);
+        document.getElementById('statusMessage').innerHTML = '<div class="error-msg">❌ Connection Error. Please try again.</div>';
+      } finally {
+        checkBtn.disabled = false;
+        checkBtn.innerHTML = 'SUBMIT & CHECK →';
+      }
+    }
+
+    async function sendPayment() {
+      if (!validatedPostUrl || !currentShortcode) {
+        alert("Please verify your post first!");
+        return;
+      }
+
+      const countryCode = document.getElementById('countryCode').value;
+      const phone = document.getElementById('phoneInput').value.trim();
+      
+      if (!phone) {
+        alert("Please enter your phone number");
+        return;
+      }
+
+      const payBtn = document.getElementById('payBtn');
+      payBtn.disabled = true;
+      payBtn.innerHTML = '<span class="loading"></span> Processing...';
+
+      try {
+        const response = await fetch(`${API_BASE}/api/send-airtime`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            phone: phone,
+            countryCode: countryCode,
+            shortcode: currentShortcode
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert(`🎉 Success! Airtime sent to ${countryCode}${phone}!`);
+          location.reload();
+        } else {
+          alert(`❌ Payment Failed: ${data.message}`);
+        }
+      } catch (error) {
+        console.error('Payment error:', error);
+        alert('❌ Connection Error. Please try again.');
+      } finally {
+        payBtn.disabled = false;
+        payBtn.innerHTML = 'SEND R10 AIRTIME 🎉';
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function submitReferral() {
+      const countryCode = document.getElementById('referralCountryCode').value;
+      const friendPhone = document.getElementById('referralPhoneInput').value.trim();
+      
+      if (!friendPhone) {
+        alert("Please enter your friend's phone number");
+        return;
+      }
+
+      const referrerPhone = document.getElementById('phoneInput').value.trim();
+      const referrerCountryCode = document.getElementById('countryCode').value;
+      
+      if (!referrerPhone) {
+        alert("Please complete your own submission first before referring a friend!");
+        return;
+      }
+
+      const referralBtn = document.getElementById('referralBtn');
+      const messageDiv = document.getElementById('referralMessage');
+      
+      referralBtn.disabled = true;
+      referralBtn.innerHTML = '<span class="loading"></span> Submitting...';
+      messageDiv.classList.add('hidden');
+
+      try {
+        const response = await fetch(`${API_BASE}/api/submit-referral`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            referrerPhone: referrerPhone,
+            referrerCountryCode: referrerCountryCode,
+            friendPhone: friendPhone,
+            friendCountryCode: countryCode
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          messageDiv.innerHTML = '<div class="success-msg">✓ Referral submitted! You\'ll be paid once your friend shares their first content.</div>';
+          messageDiv.classList.remove('hidden');
+          document.getElementById('referralPhoneInput').value = '';
+        } else {
+          messageDiv.innerHTML = `<div class="error-msg">❌ ${escapeHtml(data.message || 'Referral failed')}</div>`;
+          messageDiv.classList.remove('hidden');
+        }
+      } catch (error) {
+        console.error('Referral error:', error);
+        messageDiv.innerHTML = '<div class="error-msg">❌ Connection Error. Please try again.</div>';
+        messageDiv.classList.remove('hidden');
+      } finally {
+        referralBtn.disabled = false;
+        referralBtn.innerHTML = 'REFER FRIEND →';
+      }
+    }
+  </script>
+</body>
+</html>
